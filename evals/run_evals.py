@@ -116,7 +116,15 @@ def main():
         s = summary["retrieval"]
         lines += ["", f"Retrieval: hit@3 {s['pass'] / s['n']:.0%}, hit@1 {s['top1'] / s['n']:.0%}."]
     fails = [r for r in results if not r["pass"]]
-    lines += ["", "## Failures", ""] + ([f"- `{r['id']}` {r['input']!r}: {r.get('got') or r.get('checks')}" for r in fails] or ["None."])
+    fail_lines = []
+    for r in fails:
+        fail_lines.append(f"- `{r['id']}` {r['input']!r}: {r.get('got') or r.get('checks')}")
+        if r["category"] == "end_to_end":  # show what the agent actually did, so failures can be debugged from the CI log
+            fail_lines.append(f"  - tools called: {r.get('tools')}")
+            fail_lines.append(f"  - reply: {r.get('reply', '')[:500]!r}")
+            if r.get("judge_reason"):
+                fail_lines.append(f"  - judge: {r['judge_reason'][:300]!r}")
+    lines += ["", "## Failures", ""] + (fail_lines or ["None."])
     (ROOT / "evals" / "RESULTS.md").write_text("\n".join(lines) + "\n")
     (ROOT / "evals" / "results.json").write_text(json.dumps(results, indent=2, default=str))
     print("\n".join(lines))
