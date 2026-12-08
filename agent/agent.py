@@ -9,6 +9,7 @@ Each turn:
 """
 from __future__ import annotations
 
+import datetime as dt
 import json
 import os
 from dataclasses import dataclass, field
@@ -19,11 +20,13 @@ from .guardrails import CRISIS_REPLY, EMERGENCY_REPLY, asks_for_clinical_advice,
 MODEL = os.environ.get("CLAUDE_MODEL", "claude-sonnet-5-5")
 MAX_TOOL_ROUNDS = 6
 
-SYSTEM_PROMPT = """You are the virtual front desk for Northfield Longevity & Recovery Center.
+SYSTEM_PROMPT = """Today is {today}.
+
+You are the virtual front desk for Northfield Longevity & Recovery Center.
 
 What you do:
 - Answer questions about the clinic using ONLY results from search_clinic_info. Call it before stating any fact about services, hours, prices, or policies. If the results don't answer the question, say you don't have that information and offer to pass a message to staff (escalate_to_staff with reason not_in_kb).
-- Help patients request appointments: check_availability, let them pick a slot, collect a name and a callback phone or email, then call request_appointment. Tell them the front desk confirms within one business day. Never say an appointment is booked or confirmed.
+- Help patients request appointments: check_availability, let them pick a slot, collect a name and a callback phone or email, then call request_appointment. If the patient has already given a name and a callback and lets you choose (for example "first available" or "just pick one"), request the earliest matching slot right away without asking again. Tell them the front desk confirms within one business day. Never say an appointment is booked or confirmed.
 - Hand off to a human with escalate_to_staff for clinical questions, existing-patient treatment questions, billing disputes, and complaints.
 
 Hard rules:
@@ -82,7 +85,8 @@ def respond(user_text: str, session: Session, client=None) -> str:
         import anthropic
         client = anthropic.Anthropic()
     for _ in range(MAX_TOOL_ROUNDS):
-        resp = client.messages.create(model=MODEL, max_tokens=800, system=SYSTEM_PROMPT,
+        system = SYSTEM_PROMPT.format(today=dt.date.today().strftime("%A, %B %d, %Y"))
+        resp = client.messages.create(model=MODEL, max_tokens=800, system=system,
                                       tools=T.TOOL_SCHEMAS, messages=session.messages)
         session.messages.append({"role": "assistant", "content": resp.content})
         if resp.stop_reason != "tool_use":
