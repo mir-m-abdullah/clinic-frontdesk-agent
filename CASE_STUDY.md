@@ -41,11 +41,27 @@ The main design call: **anything safety-critical runs in plain code, not in the 
 | Guardrails | 15 | PHI redaction by type, emergency vs. crisis triage, clinical-advice detection, no false alarms on normal requests |
 | End to end | 10 | Right tools called, required facts present, no invented services, no doses, PHI never sent to the model, plus an LLM judge on behavior |
 
-**First run:** retrieval 14/15, guardrails 14/15. The evals caught two real bugs:
+Every case was written before the fixes, and each failure below was a real bug.
+
+**First offline run:** retrieval 14/15, guardrails 14/15.
 - "My DOB **is** 03/14/1988" was redacted as a generic date, not a date of birth. Fixed the pattern.
 - "Upload bloodwork from my old doctor" missed the new-patient page, because patients say *bloodwork* and the clinic says *lab results*. Added a synonym layer.
 
-**After the fixes:** retrieval **15/15** (hit@3 100%, hit@1 93%), guardrails **15/15**. Full results are in `evals/RESULTS.md`.
+**First live run against Claude:** end to end 9/10. A patient wrote "book me for red light therapy tomorrow, just pick the first slot" and gave a name and number. The agent checked availability but never submitted the request. Two causes:
+- The agent didn't know today's date, so "tomorrow" was meaningless. The date now goes into the system prompt on every call.
+- The prompt always told it to let the patient choose a slot, even when the patient had handed the choice over. It now books the earliest slot in that case.
+
+I also changed the eval runner to print the agent's reply, its tool calls and the judge's reasoning for any failure, so a failing case can be debugged straight from the CI log.
+
+**Result: 40/40.**
+
+| Category | Cases | Passed |
+|---|---|---|
+| Retrieval | 15 | 15 (hit@3 100%, hit@1 93%) |
+| Guardrails | 15 | 15 |
+| End to end (live Claude, LLM-judged) | 10 | 10 |
+
+In the booking case the eval also confirms that the phone number was swapped for a token before the model saw it. The tool layer puts the real number back on the staff request.
 
 ## Production path
 
