@@ -1,0 +1,3 @@
+anthropic>=0.70
+streamlit>=1.40
+mcp>=2.0

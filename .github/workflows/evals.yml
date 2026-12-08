@@ -1,0 +1,25 @@
+name: evals
+on: [push, pull_request]
+jobs:
+  offline-evals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: python -m evals.run_evals
+  e2e-evals:
+    # Runs the live agent cases when the repo has an ANTHROPIC_API_KEY secret.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - name: Run end-to-end evals
+        env: { ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}" }
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then echo "No API key secret; skipping."; exit 0; fi
+          python -m evals.run_evals --e2e
