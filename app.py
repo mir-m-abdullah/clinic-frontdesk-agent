@@ -55,6 +55,8 @@ with left:
                 reply = respond(prompt, S)
             except Exception as e:  # show config problems plainly in the demo
                 reply = f"Error calling the model: {e}"
+                if S.trace:
+                    S.trace[-1].append({"event": "error", "message": str(e)[:300]})
         st.session_state.chat.append(("assistant", reply))
         st.chat_message("assistant").write(reply)
 
@@ -73,7 +75,9 @@ with right:
             if not turn:
                 st.write("Answered directly, no tools.")
             for ev in turn:
-                if ev["event"] == "guardrail":
+                if ev["event"] == "error":
+                    st.error(f"Model call failed: {ev['message']}")
+                elif ev["event"] == "guardrail":
                     st.warning(f"Guardrail: {ev['type']}" + (f" ({', '.join(ev['labels'])})" if ev.get("labels") else ""))
                 else:
                     st.markdown(f"**Tool:** `{ev['name']}`")

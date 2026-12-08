@@ -2,7 +2,7 @@
 
 An AI front desk for a wellness clinic, built on the Claude API. It answers questions from approved clinic content, takes appointment requests for staff to confirm, and hands off to a human when it should. Emergencies, patient privacy and medical-advice limits are enforced in code and checked by a 40-case eval suite.
 
-**Live demo:** https://YOUR-APP.streamlit.app  ·  **Case study:** [CASE_STUDY.md](CASE_STUDY.md)  ·  **Eval results:** [evals/RESULTS.md](evals/RESULTS.md)
+**Live demo:** https://clinic-frontdesk-agent.streamlit.app  ·  **Case study:** [CASE_STUDY.md](CASE_STUDY.md)  ·  **Eval results:** [evals/RESULTS.md](evals/RESULTS.md)
 
 > The demo uses a fictional clinic ("Northfield Longevity & Recovery Center") with sample content and prices. It is based on a real deployment I did for a wellness clinic through my consultancy, Vetza AI.
 
